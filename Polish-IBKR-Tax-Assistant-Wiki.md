@@ -1,3 +1,5 @@
+# Welcome to the IBKR Tax Assistant Wiki
+
 This project automates the complex task of calculating taxes for Interactive Brokers under Polish jurisdiction. Below is a deep dive into the logic used.
 
 ## 🧠 Tax Logic Explained
