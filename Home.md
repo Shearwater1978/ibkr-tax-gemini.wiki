@@ -1,6 +1,6 @@
 # Project Documentation (Wiki Home)
 
-Welcome to the **IBKR Tax Calculator (Poland / PIT-38)** project.  
+Welcome to the **IBKR Tax Calculator (Poland / PIT-38)** project.
 This tool processes **Interactive Brokers** reports to calculate Capital Gains (FIFO) and Dividends for Polish tax residents.
 
 It features **military-grade security** (SQLCipher encryption) and generates professional reports ready for tax filing.
@@ -31,7 +31,7 @@ project-root
 │
 ├── data/                      # Data storage
 │   ├── ibkr_history.db.enc    # Encrypted SQLCipher Database
-│   └── *.csv                  # Raw broker reports (Flex Queries)
+│   └── *.csv                  # Raw broker reports (Activity Statements / Flex Queries)
 │
 ├── output/                    # Generated Reports
 │   ├── tax_report_2024.pdf
@@ -39,10 +39,10 @@ project-root
 │
 ├── src/                       # Source Code
 │   ├── db_connector.py        # Database Manager (Encryption)
-│   ├── parser.py              # CSV Importer
+│   ├── parser.py              # CSV Importer (Universal Parser)
 │   ├── processing.py          # Logic Orchestrator (Tax Linking)
 │   ├── fifo.py                # TradeMatcher Engine
-│   ├── nbp.py                 # NBP API Client
+│   ├── nbp.py                 # NBP API Client (Batch Caching)
 │   ├── report_pdf.py          # PDF Generator
 │   └── excel_exporter.py      # Excel Generator
 │
@@ -51,16 +51,16 @@ project-root
 
 ---
 
-## 📥 Input: IBKR Flex Query CSV
+## 📥 Input: IBKR Reports
 
-The system expects CSV files generated via **IBKR Flex Queries**.
+The system supports CSV files generated via **IBKR Activity Statements** (Default) or **Flex Queries**.
 
-**Important Columns Detected:**
-* **Trades:** `Date`, `Symbol`, `Buy/Sell`, `Quantity`, `TradePrice`, `IBCommission`
-* **Dividends:** `ExDate`, `Amount`, `Currency`
+**Important Columns Detected (Dynamic Mapping):**
+* **Trades:** `Date`, `Symbol`, `Buy/Sell`, `Quantity`, `TradePrice`, `Commission`
+* **Dividends:** `PayDate`, `Amount`, `Currency`, `Description`
 * **Withholding Tax:** `Date`, `Amount` (Negative value)
 
-**Example Trade Row:**
+**Example Trade Row (Activity Statement):**
 ```csv
 Trades,Data,Order,Stocks,USD,AAPL,2024-01-15,10,150.0, ..., -1.0, ...
 ```
@@ -105,6 +105,7 @@ When you sell a stock, the engine searches for the oldest available "Buy" lot.
 ### 2. NBP FX Rates
 Rates are fetched from `api.nbp.pl`.
 * **Rule:** The rate used is from the **last working day before** the event (D-1).
+* **Optimization:** Uses Batch Caching to fetch monthly rates in one go.
 * **Fallback:** If the API fails, it defaults to 1.0 (with a warning).
 
 ### 3. Tax Linking
